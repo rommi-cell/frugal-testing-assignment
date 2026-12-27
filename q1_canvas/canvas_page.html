@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Canvas Ticker</title>
+</head>
+<body style="margin:0; background:#000;">
+  <canvas id="ticker" width="600" height="300"></canvas>
+  <script>
+    const canvas = document.getElementById("ticker");
+    const ctx = canvas.getContext("2d");
+    let latestPrice = null;
+
+    // Redraw every frame: gray while waiting for data, green once a tick arrives
+    function draw() {
+      ctx.fillStyle = latestPrice === null ? "#808080" : "#00c853";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (latestPrice !== null) {
+        ctx.fillStyle = "#000000";
+        ctx.font = "28px Arial";
+        ctx.fillText("Price: " + latestPrice, 20, 50);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    const socket = new WebSocket("ws://localhost:8765");
+    socket.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === "tick") {
+        latestPrice = msg.price;
+        window.acceptedPrices = window.acceptedPrices || [];
+        window.acceptedPrices.push(msg.price);
+      }
+    };
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
